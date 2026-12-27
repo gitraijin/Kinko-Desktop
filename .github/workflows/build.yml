@@ -1,0 +1,48 @@
+# Tests the command line on Linux and macOS and builds it for both. The archives
+# land as workflow artifacts; a release takes them from there and is signed by
+# hand (scripts/release.sh), the signing key is not on GitHub.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, targets: x86_64-unknown-linux-musl }
+          - { runner: ubuntu-24.04-arm, targets: aarch64-unknown-linux-musl }
+          - { runner: macos-latest, targets: "aarch64-apple-darwin x86_64-apple-darwin" }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - run: rustup target add ${{ matrix.targets }}
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        run: for t in ${{ matrix.targets }}; do cargo build --release --locked -p kinko-cli --target "$t"; done
+      - name: Use it
+        run: for t in ${{ matrix.targets }}; do scripts/smoke.sh "target/$t/release/kinko"; done
+      - name: Pack
+        run: for t in ${{ matrix.targets }}; do scripts/pack.sh "$t"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinko-${{ matrix.runner }}
+          path: dist/*.tar.gz
+          if-no-files-found: error

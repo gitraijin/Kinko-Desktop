@@ -1,0 +1,24 @@
+[package]
+name = "kinko-cli"
+description = "Kinko on the command line: a Nostr signer for Linux and macOS"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "kinko"
+path = "src/main.rs"
+
+[dependencies]
+kinko-core = { path = "../core" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+zeroize.workspace = true
+clap = { version = "4.6", features = ["derive"] }
+clap_complete = "4.6"
+rpassword = "7"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+libc = "0.2"
