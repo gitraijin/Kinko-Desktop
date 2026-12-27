@@ -10,7 +10,7 @@ rm -rf dist; mkdir dist
 [[ $(gh run view "$1" -R $repo --json headSha -q .headSha) == $(gh api repos/$repo/commits/main -q .sha) ]] || { echo "this build is not of main" >&2; exit 1; }
 gh run download "$1" -R $repo -D dist/run
 mv dist/run/*/*.tar.gz dist/; rm -r dist/run
-for name in linux-x64 linux-arm64 macos-x64 macos-arm64; do tar -tzf dist/kinko-$name.tar.gz | grep -qx "kinko-$name/kinko"; done
+for name in linux-x64 linux-arm64 macos-x64 macos-arm64; do tar -tzf dist/kinko-$name.tar.gz "kinko-$name/kinko" >/dev/null; done
 cp scripts/install-online.sh dist/install.sh
 cd dist
 sha256sum kinko-*.tar.gz install.sh > SHA256SUMS
